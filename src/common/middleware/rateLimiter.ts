@@ -1,15 +1,13 @@
-import type { Request } from "express";
-import { rateLimit } from "express-rate-limit";
-
 import { env } from "@/common/utils/envConfig";
+import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 
 const rateLimiter = rateLimit({
-	legacyHeaders: true,
+	windowMs: env.COMMON_RATE_LIMIT_WINDOW_MS, // in ms
 	limit: env.COMMON_RATE_LIMIT_MAX_REQUESTS,
 	message: "Too many requests, please try again later.",
 	standardHeaders: true,
-	windowMs: 15 * 60 * env.COMMON_RATE_LIMIT_WINDOW_MS,
-	keyGenerator: (req: Request) => req.ip as string,
+	legacyHeaders: false,
+	keyGenerator: (req) => ipKeyGenerator(req.ip ?? ""),
 });
 
 export default rateLimiter;

@@ -4,7 +4,7 @@ import { z } from "zod";
 dotenv.config();
 
 const envSchema = z.object({
-	NODE_ENV: z.enum(["development", "production", "test"]).default("production"),
+	NODE_ENV: z.enum(["development", "production", "test"]).default("development"),
 
 	HOST: z.string().min(1).default("localhost"),
 
@@ -15,6 +15,18 @@ const envSchema = z.object({
 	COMMON_RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().positive().default(1000),
 
 	COMMON_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(1000),
+
+	JWT_SECRET: z.string().min(1),
+
+	DATABASE_URL: z.string().min(1),
+
+	GOOGLE_CLIENT_ID: z.string().min(1),
+
+	APPLE_JWKS_URL: z.string().min(1),
+
+	APPLE_ISSUER: z.string().min(1),
+
+	APPLE_CLIENT_ID: z.string().min(1),
 });
 
 const parsedEnv = envSchema.safeParse(process.env);

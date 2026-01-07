@@ -3,9 +3,11 @@ import { StatusCodes } from "http-status-codes";
 import type { ZodError, ZodSchema } from "zod";
 
 import { ServiceResponse } from "@/common/models/serviceResponse";
+import { logger } from "@/server";
 
 export const validateRequest = (schema: ZodSchema) => async (req: Request, res: Response, next: NextFunction) => {
 	try {
+		logger.info({ body: req.body, query: req.query, params: req.params }, "Validating request");
 		await schema.parseAsync({ body: req.body, query: req.query, params: req.params });
 		next();
 	} catch (err) {

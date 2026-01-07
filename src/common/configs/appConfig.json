@@ -1,0 +1,6 @@
+{
+  "authProviders": {
+    "google": "google",
+    "apple": "apple"
+  }
+}

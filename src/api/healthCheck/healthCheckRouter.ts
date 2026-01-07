@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { createApiResponse } from "@/api-docs/openAPIResponseBuilders";
 import { ServiceResponse } from "@/common/models/serviceResponse";
+import { logger } from "@/server";
 
 export const healthCheckRegistry = new OpenAPIRegistry();
 export const healthCheckRouter: Router = express.Router();
@@ -16,6 +17,7 @@ healthCheckRegistry.registerPath({
 });
 
 healthCheckRouter.get("/", (_req: Request, res: Response) => {
+	logger.info("Health check requested");
 	const serviceResponse = ServiceResponse.success("Service is healthy", null);
 	res.status(serviceResponse.statusCode).send(serviceResponse);
 });

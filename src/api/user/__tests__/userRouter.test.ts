@@ -1,10 +1,9 @@
-import { StatusCodes } from "http-status-codes";
-import request from "supertest";
-
-import type { User } from "@/api/user/userModel";
 import { users } from "@/api/user/userRepository";
+import type { User } from "@/api/user/userValidator";
 import type { ServiceResponse } from "@/common/models/serviceResponse";
 import { app } from "@/server";
+import { StatusCodes } from "http-status-codes";
+import request from "supertest";
 
 describe("User API Endpoints", () => {
 	describe("GET /users", () => {
@@ -18,7 +17,9 @@ describe("User API Endpoints", () => {
 			expect(responseBody.success).toBeTruthy();
 			expect(responseBody.message).toContain("Users found");
 			expect(responseBody.responseObject.length).toEqual(users.length);
-			responseBody.responseObject.forEach((user, index) => compareUsers(users[index] as User, user));
+			for (const [index, user] of responseBody.responseObject.entries()) {
+				compareUsers(users[index] as User, user);
+			}
 		});
 	});
 
