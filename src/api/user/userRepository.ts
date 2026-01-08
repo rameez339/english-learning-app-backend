@@ -1,4 +1,6 @@
+import { logger } from "@/server";
 import type { IUser } from "../../models/UserModel";
+import { UpdateQuery } from "mongoose";
 
 import UserModel from "../../models/UserModel";
 
@@ -24,8 +26,15 @@ export class UserRepository {
 		return newUser.save();
 	}
 
-	// Update existing user
-	async updateAsync(id: string, update: Partial<IUser>): Promise<IUser | null> {
-		return UserModel.findByIdAndUpdate(id, update, { new: true }).exec();
+	async updateAsync(
+		id: string,
+		update: UpdateQuery<IUser>
+	): Promise<IUser | null> {
+		return UserModel.findByIdAndUpdate(
+			id,
+			update,
+			{ new: true, runValidators: true }
+		).exec();
 	}
+
 }

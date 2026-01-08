@@ -9,6 +9,7 @@ import appConfig from "@/common/configs/appConfig.json";
 import { createJwtToken } from "@/common/middleware/authentication";
 import { ServiceResponse } from "@/common/models/serviceResponse";
 import { logger } from "@/server";
+import { log } from "node:console";
 
 const { GOOGLE_CLIENT_ID, APPLE_JWKS_URL = "", APPLE_ISSUER } = process.env;
 const client = new OAuth2Client(GOOGLE_CLIENT_ID);
@@ -47,8 +48,17 @@ export interface updateOrCreateUserDTO {
 	fcmToken?: string;
 }
 export interface UpdateProfileDTO {
-	name?: string;
-	age?: number;
+	firstName?: string; lastName?: string; picture?: string;
+	dailyGoal?: number;
+	preferences?: {
+		theme?: "light" | "dark";
+		language?: string;
+		notifications?: boolean;
+	};
+	streak: {
+		current: number;
+		longest: number;
+	};
 }
 
 export interface UpdatePreferencesDTO {
@@ -70,6 +80,7 @@ export class UserService {
 	async register(dto: RegisterUserDTO): Promise<ServiceResponse<User | null>> {
 		try {
 			const { idToken, provider, guestId } = dto;
+			logger.info(`Registering user with provider: ${provider}`);
 			const authData = await this.verifyAuthToken(idToken, provider);
 			if (!authData) {
 				return ServiceResponse.failure("Invalid authentication data", null, StatusCodes.BAD_REQUEST);
@@ -82,7 +93,7 @@ export class UserService {
 			}
 
 			const userData = await this.updateOrCreateUser({ ...dto, providerId, email: userEmail, picture });
-			const jwtToken = createJwtToken(userData.id, userData.email);
+			const jwtToken = createJwtToken(userData._id, userData.email);
 			const responseUser = { ...userData, token: jwtToken };
 
 			return ServiceResponse.success<User>("User registered successfully", responseUser, StatusCodes.CREATED);
@@ -107,7 +118,9 @@ export class UserService {
 				lastName: "User",
 				fcmToken: "guest_fcm_token",
 			});
-			return ServiceResponse.success<User>("Guest user registered successfully", guestUser, StatusCodes.CREATED);
+			const jwtToken = createJwtToken(guestUser._id, guestUser.email);
+			const responseUser = { ...guestUser.toObject(), token: jwtToken };
+			return ServiceResponse.success<User>("Guest user registered successfully", responseUser, StatusCodes.CREATED);
 		} catch (ex) {
 			logger.error(`An error occurred while creating guest users: ${(ex as Error).message}`);
 			return ServiceResponse.failure(
@@ -155,52 +168,73 @@ export class UserService {
 	async updateProfile(userId: string | undefined, dto: UpdateProfileDTO): Promise<ServiceResponse<User | null>> {
 		if (!userId) return ServiceResponse.failure("Unauthorized", null, StatusCodes.UNAUTHORIZED);
 		const user = await this.userRepository.findByIdAsync(userId);
+		logger.info({ user, message: "Fetched user for profile update" });
 		if (!user) return ServiceResponse.failure("User not found", null, StatusCodes.NOT_FOUND);
 
-		const updated = { ...user, ...dto, updatedAt: new Date() };
-		await this.userRepository.updateAsync(userId, updated);
-		return ServiceResponse.success("Profile updated", updated);
+		if (dto.preferences && Object.keys(dto.preferences).length > 0) {
+			dto.preferences = {
+				...user.preferences,
+				...dto.preferences
+			}
+		}
+
+		if (dto.streak && Object.keys(dto.streak).length > 0) {
+			dto.streak = {
+				...user.streak,
+				...dto.streak
+			}
+		}
+		logger.info({ dto, message: "Prepared dto user data" })
+		const updatedData = { ...user, ...dto, updatedAt: new Date() };
+		logger.info({ updatedData, message: "Prepared updated user data" });
+		const updatedUser = await this.userRepository.updateAsync(userId, {
+			$set: dto
+		});
+		logger.info({ updatedUser, message: "User profile updated" });
+		return ServiceResponse.success("Profile updated", updatedUser);
 	}
 
-	private async verifyAuthToken(
-		idToken: string,
-		provider: string,
-	): Promise<{ email: string; providerId: string; picture?: string } | null> {
-		const authProviders = appConfig.authProviders;
+	private async verifyAuthToken(idToken: string, provider: string,): Promise<{ email: string; providerId: string; picture?: string } | null> {
+		try {
+			const authProviders = appConfig.authProviders;
+			logger.info(`Verifying token for provider: ${provider}`);
+			if (provider === authProviders.apple) {
+				logger.info("Starting Apple login verification...");
+				logger.info("Fetching JWKS for Apple...");
+				const { payload } = await jwtVerify(idToken, JWKS, {
+					issuer: APPLE_ISSUER,
+					audience: process.env.APPLE_CLIENT_ID,
+				});
 
-		if (provider === authProviders.apple) {
-			logger.info("Starting Apple login verification...");
+				if (!payload?.email || !payload?.sub) return null;
 
-			const { payload } = await jwtVerify(idToken, JWKS, {
-				issuer: APPLE_ISSUER,
-				audience: process.env.APPLE_CLIENT_ID,
-			});
+				return {
+					email: payload.email as string,
+					providerId: payload.sub,
+				};
+			}
 
-			if (!payload?.email || !payload?.sub) return null;
+			if (provider === authProviders.google) {
+				const ticket = await client.verifyIdToken({
+					idToken,
+					audience: GOOGLE_CLIENT_ID,
+				});
 
-			return {
-				email: payload.email as string,
-				providerId: payload.sub,
-			};
+				const payload = ticket.getPayload();
+				if (!payload?.email || !payload?.sub) return null;
+
+				return {
+					email: payload.email,
+					providerId: payload.sub,
+					picture: payload.picture,
+				};
+			}
+
+			return null;
+		} catch (error) {
+			logger.error(`Error verifying auth token for provider ${provider}: ${(error as Error).message}`);
+			return null;
 		}
-
-		if (provider === authProviders.google) {
-			const ticket = await client.verifyIdToken({
-				idToken,
-				audience: GOOGLE_CLIENT_ID,
-			});
-
-			const payload = ticket.getPayload();
-			if (!payload?.email || !payload?.sub) return null;
-
-			return {
-				email: payload.email,
-				providerId: payload.sub,
-				picture: payload.picture,
-			};
-		}
-
-		return null;
 	}
 
 	private async upgradeGuestUser(payload: upgradeGuestUserDTO): Promise<ServiceResponse<User | null>> {
@@ -220,7 +254,7 @@ export class UserService {
 			fcmToken: payload.fcmToken,
 		});
 
-		await this.userRepository.updateAsync(guestUser.id, guestUser);
+		await this.userRepository.updateAsync(guestUser._id, guestUser);
 
 		logger.info({ guestUser, message: "Upgraded guest user to registered user" });
 
@@ -256,7 +290,7 @@ export class UserService {
 			fcmToken: params.fcmToken,
 		});
 
-		await this.userRepository.updateAsync(user.id, user);
+		await this.userRepository.updateAsync(user._id, user);
 		logger.info({ user, message: "Updated existing user" });
 
 		return user.toObject();

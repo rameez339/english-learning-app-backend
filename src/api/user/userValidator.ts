@@ -10,7 +10,7 @@ extendZodWithOpenApi(z);
 // -----------------------------
 export type User = z.infer<typeof UserSchema>;
 export const UserSchema = z.object({
-	id: z.string(),
+	_id: z.string(),
 	email: z.string().email(),
 	provider: z.string(),
 	providerId: z.string(),
@@ -52,7 +52,49 @@ export const RegisterUserSchema = z.object({
 // -----------------------------
 export const UpdateUserSchema = z.object({
 	body: z.object({
-		name: z.string().min(2).optional(),
-		age: z.number().optional(),
-	}),
+		dailyGoal: z.number().optional(),
+
+		preferences: z.object({
+			theme: z.enum(["light", "dark"]).optional(),
+			language: z.string().optional(),
+			notifications: z.boolean().optional(),
+		}).strict().optional(),
+
+		streak: z.object({
+			current: z.number().optional(),
+			longest: z.number().optional(),
+			lastActiveDate: z.date().optional(),
+		}).strict().optional(),
+
+	}).strict(),
 });
+
+export const UpdateProfileSchema = z.object({
+	body: z.object({
+		firstName: z.string().min(1).optional(),
+		lastName: z.string().min(1).optional(),
+		picture: z.string().url().optional(),
+		dailyGoal: z.number().optional(),
+		level: z.enum(["beginner", "intermediate", "advanced"]).optional(),
+		preferences: z.object({
+			theme: z.enum(["light", "dark"]).optional(),
+			language: z.string().optional(),
+			notifications: z.boolean().optional(),
+		}).strict().optional(),
+
+		streak: z.object({
+			current: z.number().optional(),
+			longest: z.number().optional(),
+		}).strict().optional(),
+	}).strict(),
+});
+
+export const UpdatePreferenceSchema = z.object({
+	body: z.object({
+		theme: z.enum(["light", "dark"]).optional(),
+		language: z.string().optional(),
+		notifications: z.boolean().optional(),
+	}).strict()
+});
+
+
