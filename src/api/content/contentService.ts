@@ -18,8 +18,9 @@ export class ContentService {
 		return ServiceResponse.success("Word fetched", word);
 	}
 
-	async getCategories() {
-		return ServiceResponse.success("Categories fetched", await this.repo.findCategories());
+	async getCategories(userId: string | undefined) {
+		if (!userId) return ServiceResponse.failure("Unauthorized", null, StatusCodes.UNAUTHORIZED);
+		return ServiceResponse.success("Categories fetched", await this.repo.findCategories(userId));
 	}
 
 	async getWordsByCategory(categoryId: string) {
@@ -35,6 +36,21 @@ export class ContentService {
 
 	async getLessons() {
 		return ServiceResponse.success("Lessons fetched", await this.repo.findLessons());
+	}
+
+	async saveMyWordSchema(data: { userId: string, wordId: string }) {
+		return ServiceResponse.success("Saved in my words list successfully", await this.repo.saveMyWord(data));
+	}
+
+	async myWords(userId: string | undefined) {
+		if (!userId) return ServiceResponse.failure("Unauthorized", null, StatusCodes.UNAUTHORIZED);
+		return ServiceResponse.success("My words fetched", await this.repo.getMyWords(userId));
+	}
+
+	async removeWord(data: { userId: string, wordId: string }) {
+		if (!data.userId) return ServiceResponse.failure("Unauthorized", null, StatusCodes.UNAUTHORIZED);
+		return ServiceResponse.success("Removed from my words list successfully", await this.repo.removeMyWord(data));
+
 	}
 }
 

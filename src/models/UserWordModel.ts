@@ -30,7 +30,8 @@ const userWordSchema = new Schema<IUserWord>(
 
         addedFrom: {
             type: String,
-            enum: ["category", "search", "lesson", "ai"]
+            enum: ["category", "search", "lesson", "ai"],
+            default: "category"
         }
     },
     { timestamps: true }

@@ -13,8 +13,8 @@ class ContentController {
 		res.status(response.statusCode).send(response);
 	};
 
-	public getCategories: RequestHandler = async (_req, res) => {
-		const response = await contentService.getCategories();
+	public getCategories: RequestHandler = async (req, res) => {
+		const response = await contentService.getCategories(req.user?.id);
 		res.status(response.statusCode).send(response);
 	};
 
@@ -30,6 +30,19 @@ class ContentController {
 
 	public getLessons: RequestHandler = async (_req, res) => {
 		const response = await contentService.getLessons();
+		res.status(response.statusCode).send(response);
+	};
+
+	public saveMyWordSchema: RequestHandler = async (req, res) => {
+		const response = await contentService.saveMyWordSchema({ ...req.body, userId: req.user?.id });
+		res.status(response.statusCode).send(response);
+	};
+	public myWords: RequestHandler = async (req, res) => {
+		const response = await contentService.myWords(req.user?.id);
+		res.status(response.statusCode).send(response);
+	};
+	public removeWord: RequestHandler = async (req, res) => {
+		const response = await contentService.removeWord({ ...req.body, userId: req.user?.id });
 		res.status(response.statusCode).send(response);
 	};
 }

@@ -7,6 +7,7 @@ import errorHandler from "@/common/middleware/errorHandler";
 import rateLimiter from "@/common/middleware/rateLimiter";
 import requestLogger from "@/common/middleware/requestLogger";
 import { contentRouter } from "./api/content/contentRouter";
+import { aiRouter } from "./api/intelligence/aiRouter";
 import "@/common/utils/database"; // Initialize database connection
 import cors from "cors";
 import dotenv from "dotenv";
@@ -36,6 +37,8 @@ app.use(requestLogger);
 app.use("/health-check", healthCheckRouter);
 app.use("/users", userRouter);
 app.use("/content", contentRouter);
+app.use("/ai", aiRouter);
+
 
 // Swagger UI
 app.use(openAPIRouter);

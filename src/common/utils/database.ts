@@ -1,7 +1,7 @@
 import mongoose from 'mongoose';
+import { env } from "@/common/utils/envConfig";
 
-const MONGODB_URI = process.env.MONGODB_URI || 'mongodb+srv://alirameez820_db_user:31BffQm9jdFQwb5l@cluster0.smfpnhp.mongodb.net/english-learning-app?retryWrites=true&w=majority&appName=Cluster0';
-
+const MONGODB_URI = env.DATABASE_URL;
 mongoose.connect(MONGODB_URI);
 
 const db = mongoose.connection;

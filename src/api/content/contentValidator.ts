@@ -15,6 +15,16 @@ export const WordSchema = z.object({
 	createdAt: z.date(),
 });
 
+// ---------- Save MY Word ----------
+export const SaveMyWordSchema = z.object({
+	wordId: z.string()
+});
+
+// ---------- Save MY Word ----------
+export const RemoveMyWordSchema = z.object({
+	wordId: z.string()
+});
+
 // ---------- Category ----------
 export const CategorySchema = z.object({
 	id: z.string(),

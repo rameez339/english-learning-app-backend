@@ -11,7 +11,7 @@ export class UserRepository {
 	}
 
 	// Fetch by ID
-	async findByIdAsync(id: string): Promise<IUser | null> {
+	async findByIdAsync(id: number): Promise<IUser | null> {
 		return UserModel.findById(id).exec();
 	}
 

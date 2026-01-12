@@ -3,9 +3,7 @@ import express, { type Router } from "express";
 import { z } from "zod";
 import {
 	RegisterUserSchema,
-	UpdatePreferenceSchema,
 	UpdateProfileSchema,
-	UpdateUserSchema,
 	UserSchema,
 } from "@/api/user/userValidator"
 
@@ -79,16 +77,3 @@ userRegistry.registerPath({
 	responses: createApiResponse(UserSchema, "Profile updated"),
 });
 userRouter.patch("/profile", authentication, validateRequest(UpdateProfileSchema), userController.updateProfile);
-
-// // ---------------------------------------------
-// // PATCH /users/preference
-// // ---------------------------------------------
-// userRegistry.registerPath({
-// 	method: "patch",
-// 	path: "/users/preference",
-// 	tags: ["Identity"],
-// 	security: [{ bearerAuth: [] }],
-// 	request: { body: { content: { "application/json": { schema: UpdatePreferenceSchema } } } },
-// 	responses: createApiResponse(UserSchema, "Profile updated"),
-// });
-// userRouter.patch("/preference", authentication, validateRequest(UpdatePreferenceSchema), userController.updatePreference);
